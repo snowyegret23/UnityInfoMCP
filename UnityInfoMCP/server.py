@@ -346,6 +346,16 @@ async def _invoke(method: str, params: dict[str, Any] | None = None) -> dict[str
         return port > 0 and port not in attempted_ports
 
     try:
+        if method == "invoke_component_method":
+            if selected_port is None:
+                raise BridgeUnavailableError("Select a bridge target before invoking a component method.")
+            attempted_ports.append(selected_port)
+            try:
+                result = await _request_bridge(method, request_params, port=selected_port)
+            except (TimeoutError, OSError) as exc:
+                raise BridgeProtocolError("Invocation response unavailable; the method may have run. It was not retried.") from exc
+            return _build_ok(method, result, host=host, port=selected_port)
+
         if selected_port is not None and _is_new_port(selected_port):
             attempted_ports.append(selected_port)
             try:
@@ -1231,6 +1241,42 @@ async def set_component_member(
             "member_name": member_name,
             "value": value,
             "include_non_public": include_non_public,
+        },
+    )
+
+
+@unity_tool(
+    title="Invoke Component Method",
+    category="live-edit",
+    bridge_methods="invoke_component_method",
+    read_only=False,
+    destructive=True,
+    idempotent=False,
+    description="""
+    Invoke one exact public instance method with no parameters and a void return on a known component.
+    Requires a selected bridge and its current process id. Runs once on Unity's main thread; no target fallback or retry.
+    Static, generic, non-public, accessor, non-void and ambiguous methods are rejected. No arguments or returned-object inspection.
+    This changes live game state. A timeout does not prove that execution was cancelled; inspect state before retrying.
+    """,
+)
+async def invoke_component_method(
+    component_instance_id: ComponentInstanceIdParam,
+    method_name: Annotated[
+        str,
+        Field(min_length=1, description="Exact case-sensitive public instance method name, such as Use or RequestBack."),
+    ],
+    expected_process_id: Annotated[
+        int,
+        Field(gt=0, description="Current process_id from the selected bridge's runtime summary; checked in the bridge before component lookup and invocation."),
+    ],
+) -> dict[str, Any]:
+    """Invoke a public no-argument void method once on the selected process."""
+    return await _invoke(
+        "invoke_component_method",
+        {
+            "component_instance_id": component_instance_id,
+            "method_name": method_name,
+            "expected_process_id": expected_process_id,
         },
     )
 

@@ -125,3 +125,17 @@ Transport: line-delimited JSON-RPC 2.0 over localhost TCP.
 - `set_component_member` accepts structured JSON values and also tuple-style strings for common Unity structs such as `Vector2`, `Vector3`, `Quaternion`, and `Color`.
 - `capture_screenshot` should default to `GameRoot/UnityInfoBridge/captures/capture_yy-MM-dd-HH-mm-ss-fff.png` when `output_path` is omitted.
 - Mutation methods are explicit and opt-in. Read-only inspection remains the default usage pattern.
+
+## Exact component method invocation
+
+`invoke_component_method` accepts only `component_instance_id`, `method_name`, and `expected_process_id`.
+It invokes one case-sensitive public instance method with zero declared parameters and a void return.
+Static, generic, non-public, special/accessor, abstract, non-void, and ambiguous zero-argument methods are rejected.
+IL2CPP access checks use original native metadata, not the visibility of generated managed wrappers.
+No argument conversion, property enumeration, returned-object serialization, coroutine driving, or code evaluation is provided.
+
+The bridge checks its actual process id on the main thread before resolving the component.
+A mismatch returns `-32014` / `process_mismatch`; an invoked method exception returns `-32015` / `method_invocation_failed`.
+The MCP tool requires an already selected target and sends once, without discovery, target fallback, or automatic retry.
+Existing loopback transport and mutation metadata are unchanged; no new authentication scheme is introduced.
+A timeout or lost response leaves execution status unknown. The existing main-thread queue may still execute queued work, so inspect state before retrying.

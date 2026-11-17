@@ -479,6 +479,107 @@ namespace UnityInfoBridge
         }
 #endif
 
+        private static void ValidateInvocableComponentMethod(MethodAttributes attributes, bool generic, bool returnsVoid, string methodName)
+        {
+            string reason = null;
+            if ((attributes & MethodAttributes.MemberAccessMask) != MethodAttributes.Public) reason = "non_public";
+            else if ((attributes & MethodAttributes.Static) != 0) reason = "static";
+            else if (generic) reason = "generic";
+            else if ((attributes & (MethodAttributes.SpecialName | MethodAttributes.Abstract)) != 0) reason = "special_or_abstract";
+            else if (!returnsVoid) reason = "non_void";
+            if (reason != null)
+                throw new BridgeRpcException(-32602, "method_not_invocable", new Dictionary<string, object>
+                {
+                    { "method_name", methodName }, { "reason", reason }
+                });
+        }
+
+        private static MethodInfo FindInvocableComponentMethod(Type type, string methodName)
+        {
+            bool namedMethodFound = false;
+            for (Type cursor = type; cursor != null; cursor = cursor.BaseType)
+            {
+                MethodInfo selected = null;
+                MethodInfo[] methods = cursor.GetMethods(BindingFlags.DeclaredOnly | BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic);
+                for (int i = 0; i < methods.Length; i++)
+                {
+                    MethodInfo method = methods[i];
+                    if (!string.Equals(method.Name, methodName, StringComparison.Ordinal)) continue;
+                    namedMethodFound = true;
+                    if (method.GetParameters().Length != 0) continue;
+                    if (selected != null)
+                        throw new BridgeRpcException(-32602, "ambiguous_method", methodName);
+                    selected = method;
+                }
+                if (selected == null) continue;
+                ValidateInvocableComponentMethod(selected.Attributes, selected.IsGenericMethod || selected.ContainsGenericParameters, selected.ReturnType == typeof(void), methodName);
+                return selected;
+            }
+            throw new BridgeRpcException(-32602, namedMethodFound ? "method_requires_arguments" : "method_not_found", methodName);
+        }
+
+        private static unsafe Dictionary<string, object> InvokePublicNoArgVoidMethod(Component component, string methodName)
+        {
+            string declaringType;
+#if IL2CPP
+            IntPtr objectPointer;
+            if (!TryGetIl2CppPointer(component, out objectPointer) || objectPointer == IntPtr.Zero)
+                throw new BridgeRpcException(-32013, "component_not_found", methodName);
+            IntPtr selected = IntPtr.Zero;
+            IntPtr selectedClass = IntPtr.Zero;
+            bool namedMethodFound = false;
+            for (IntPtr cursor = IL2CPP.il2cpp_object_get_class(objectPointer); cursor != IntPtr.Zero; cursor = IL2CPP.il2cpp_class_get_parent(cursor))
+            {
+                IntPtr iterator = IntPtr.Zero;
+                IntPtr candidate;
+                while ((candidate = IL2CPP.il2cpp_class_get_methods(cursor, ref iterator)) != IntPtr.Zero)
+                {
+                    if (!string.Equals(PtrToAnsi(IL2CPP.il2cpp_method_get_name(candidate)), methodName, StringComparison.Ordinal)) continue;
+                    namedMethodFound = true;
+                    if (IL2CPP.il2cpp_method_get_param_count(candidate) != 0) continue;
+                    if (selected != IntPtr.Zero)
+                        throw new BridgeRpcException(-32602, "ambiguous_method", methodName);
+                    selected = candidate;
+                }
+                if (selected != IntPtr.Zero) { selectedClass = cursor; break; }
+            }
+            if (selected == IntPtr.Zero)
+                throw new BridgeRpcException(-32602, namedMethodFound ? "method_requires_arguments" : "method_not_found", methodName);
+            uint implementationFlags = 0;
+            MethodAttributes attributes = (MethodAttributes)IL2CPP.il2cpp_method_get_flags(selected, ref implementationFlags);
+            // Native metadata is authoritative: generated IL2CPP wrappers also expose original private methods as public.
+            bool returnsVoid = (int)IL2CPP.il2cpp_type_get_type(IL2CPP.il2cpp_method_get_return_type(selected)) == 1; // IL2CPP_TYPE_VOID
+            ValidateInvocableComponentMethod(attributes, IL2CPP.il2cpp_method_is_generic(selected) || IL2CPP.il2cpp_method_is_inflated(selected), returnsVoid, methodName);
+            string ns = PtrToAnsi(IL2CPP.il2cpp_class_get_namespace(selectedClass));
+            string name = PtrToAnsi(IL2CPP.il2cpp_class_get_name(selectedClass));
+            declaringType = string.IsNullOrEmpty(ns) ? name : ns + "." + name;
+#else
+            object target = ResolveComponentReflectionTarget(component);
+            MethodInfo selected = FindInvocableComponentMethod(target.GetType(), methodName);
+            declaringType = selected.DeclaringType.FullName;
+#endif
+            try
+            {
+#if IL2CPP
+                IntPtr exception = IntPtr.Zero;
+                IL2CPP.il2cpp_runtime_invoke(selected, objectPointer, null, ref exception);
+                Il2CppException.RaiseExceptionIfNecessary(exception);
+#else
+                selected.Invoke(target, null);
+#endif
+            }
+            catch (Exception ex)
+            {
+                TargetInvocationException wrapper = ex as TargetInvocationException;
+                Exception cause = wrapper != null && wrapper.InnerException != null ? wrapper.InnerException : ex;
+                throw new BridgeRpcException(-32015, "method_invocation_failed", new Dictionary<string, object>
+                {
+                    { "method_name", methodName }, { "exception_type", cause.GetType().FullName }, { "message", cause.Message }
+                });
+            }
+            return new Dictionary<string, object> { { "method_name", methodName }, { "declaring_type", declaringType } };
+        }
+
         private static Dictionary<string, object> ReadMembers(object target, bool includeNonPublic, int maxDepth, bool includeProperties)
         {
             Dictionary<string, object> members = new Dictionary<string, object>();

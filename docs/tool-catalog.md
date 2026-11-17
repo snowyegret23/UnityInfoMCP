@@ -39,6 +39,7 @@ Every public tool is registered with MCP-standard metadata so clients and models
 | `snapshot_scene` | `snapshot_scene` | Export scene snapshot for broad structure analysis and diffing. |
 | `set_gameobject_active` | `set_gameobject_active` | Toggle objects on and off to test state-dependent UI and flows. |
 | `set_component_member` | `set_component_member` | Rewrite fields and properties, including common Unity structs such as positions and colors. |
+| `invoke_component_method` | `invoke_component_method` | Invoke one public instance no-argument void method on an exact component and expected process, once on the selected bridge. |
 | `set_text` | `set_text` | Temporarily patch live UI text without rebuilding the game. |
 | `capture_screenshot` | `capture_screenshot` | Send the current game frame back to the MCP client as a PNG plus metadata. Provide `output_path` if you also want the file to remain on disk. |
 

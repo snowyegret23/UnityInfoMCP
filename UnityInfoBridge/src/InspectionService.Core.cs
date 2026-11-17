@@ -26,7 +26,7 @@ namespace UnityInfoBridge
             "get_components", "get_component", "get_component_fields", "search_component_fields",
             "list_text_elements", "search_text", "get_text_context",
             "snapshot_gameobject", "snapshot_scene",
-            "set_gameobject_active", "set_component_member", "set_text", "capture_screenshot"
+            "set_gameobject_active", "set_component_member", "invoke_component_method", "set_text", "capture_screenshot"
         };
 
         public static object Dispatch(string method, JObject args)
@@ -54,6 +54,7 @@ namespace UnityInfoBridge
                 case "snapshot_scene": return SnapshotScene(args);
                 case "set_gameobject_active": return SetGameObjectActive(args);
                 case "set_component_member": return SetComponentMember(args);
+                case "invoke_component_method": return InvokeComponentMethod(args);
                 case "set_text": return SetText(args);
                 case "capture_screenshot": return CaptureScreenshot(args);
                 default:
@@ -368,6 +369,36 @@ namespace UnityInfoBridge
                 { "write_result", write }
             };
 
+            return result;
+        }
+
+        private static object InvokeComponentMethod(JObject args)
+        {
+            foreach (JProperty parameter in args.Properties())
+                if (parameter.Name != "component_instance_id" && parameter.Name != "method_name" && parameter.Name != "expected_process_id")
+                    throw new BridgeRpcException(-32602, "invalid_params", "Unsupported invocation parameter: " + parameter.Name);
+
+            int expectedProcessId = ArgRequiredInt(args, "expected_process_id");
+            int processId = Process.GetCurrentProcess().Id;
+            if (expectedProcessId <= 0)
+                throw new BridgeRpcException(-32602, "invalid_params", "expected_process_id must be positive.");
+            if (processId != expectedProcessId)
+                throw new BridgeRpcException(-32014, "process_mismatch", new Dictionary<string, object>
+                {
+                    { "expected_process_id", expectedProcessId }, { "actual_process_id", processId }
+                });
+
+            int id = ArgRequiredInt(args, "component_instance_id");
+            string methodName = ArgRequiredString(args, "method_name");
+            Component component = FindComponentById(id);
+            if (component == null)
+                throw new BridgeRpcException(-32013, "component_not_found", new Dictionary<string, object> { { "component_instance_id", id } });
+
+            Dictionary<string, object> componentInfo = ComponentInfo(component, false, 0, false);
+            Dictionary<string, object> result = InvokePublicNoArgVoidMethod(component, methodName);
+            result["component"] = componentInfo;
+            result["process_id"] = processId;
+            result["invoked"] = true;
             return result;
         }
 
