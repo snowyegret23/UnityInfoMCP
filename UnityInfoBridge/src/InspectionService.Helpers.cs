@@ -19,6 +19,7 @@ namespace UnityInfoBridge
     internal static partial class UnityInspectionService
     {
         private static readonly Dictionary<string, Type> LoadedTypeCache = new Dictionary<string, Type>(StringComparer.Ordinal);
+        private static Func<int, UnityEngine.Object> InstanceIdLookup = CreateInstanceIdLookup();
         private static readonly string[] TextScalarMemberCandidates =
         {
             "text",
@@ -130,8 +131,45 @@ namespace UnityInfoBridge
             }
         }
 
+        private static Func<int, UnityEngine.Object> CreateInstanceIdLookup()
+        {
+            try
+            {
+                MethodInfo method = typeof(Resources).GetMethod("InstanceIDToObject", BindingFlags.Public | BindingFlags.Static,
+                    null, new[] { typeof(int) }, null);
+                if (method != null && method.ReturnType == typeof(UnityEngine.Object))
+                    return (Func<int, UnityEngine.Object>)Delegate.CreateDelegate(typeof(Func<int, UnityEngine.Object>), method);
+            }
+            catch (Exception) { }
+            return null;
+        }
+
+        private static UnityEngine.Object FindSceneObjectById(int id)
+        {
+            Func<int, UnityEngine.Object> lookup = InstanceIdLookup;
+            if (lookup == null) return null;
+            try
+            {
+                UnityEngine.Object obj = lookup(id);
+                if (obj == null || obj.GetInstanceID() != id) return null;
+#if IL2CPP
+                GameObject go = obj.TryCast<GameObject>();
+                Component component = go == null ? obj.TryCast<Component>() : null;
+#else
+                GameObject go = obj as GameObject;
+                Component component = go == null ? obj as Component : null;
+#endif
+                if (go != null && go.scene.IsValid()) return go;
+                if (component != null && component.gameObject != null && component.gameObject.scene.IsValid()) return component;
+            }
+            catch (Exception) { InstanceIdLookup = null; }
+            return null;
+        }
+
         private static GameObject FindGameObjectById(int id)
         {
+            UnityEngine.Object direct = FindSceneObjectById(id);
+            if (direct != null) return direct as GameObject;
             List<GameObject> all = CollectGameObjects(null, true);
             for (int i = 0; i < all.Count; i++) if (all[i].GetInstanceID() == id) return all[i];
             return null;
@@ -139,6 +177,8 @@ namespace UnityInfoBridge
 
         private static Component FindComponentById(int id)
         {
+            UnityEngine.Object direct = FindSceneObjectById(id);
+            if (direct != null) return direct as Component;
             List<GameObject> all = CollectGameObjects(null, true);
             for (int i = 0; i < all.Count; i++)
             {
