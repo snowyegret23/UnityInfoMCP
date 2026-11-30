@@ -17,5 +17,5 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '11.0.x'
       - run: dotnet run --project tests/BridgeDispatcher -c Release
