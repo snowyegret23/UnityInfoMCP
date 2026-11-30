@@ -1,4 +1,4 @@
-[English](README.md) | `한국어`
+[English](README.md) | **한국어**
 
 # UnityInfoMCP
 
@@ -303,3 +303,9 @@ UnityInfoMCP.set_component_member({
 
 - 브리지 프로토콜: `docs/bridge-protocol.md`
 - 도구 카탈로그: `docs/tool-catalog.md`
+
+## Unity와의 관계 및 사용 안내
+
+이 프로젝트는 독립적으로 개발되었으며 Unity Technologies와 제휴 관계가 없고, 후원이나 공식 보증을 받지 않습니다. Unity 및 관련 표장은 Unity Technologies 또는 그 계열사의 상표입니다.
+
+이 소프트웨어는 [프로젝트 라이선스](LICENSE)에 따라 관련 법률이 허용하는 범위에서 보증 없이 있는 그대로 제공됩니다. 사용에 따른 위험은 사용자에게 있으므로 백업본에서 작업하고, 접근하거나 수정할 권한이 있는 콘텐츠에만 사용하세요. 프로젝트 라이선스는 제3자 콘텐츠나 구성요소에 관한 권리를 부여하지 않습니다.

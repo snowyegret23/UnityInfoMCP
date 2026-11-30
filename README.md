@@ -1,4 +1,4 @@
-`English` | [한국어](README_KO.md)
+**English** | [한국어](README_ko.md)
 
 # UnityInfoMCP
 
@@ -303,3 +303,9 @@ Runtime object and component IDs are session-specific. Re-discover them with `se
 
 - Bridge protocol: `docs/bridge-protocol.md`
 - Tool catalog: `docs/tool-catalog.md`
+
+## Unity affiliation and use
+
+This is an independent project. It is not affiliated with, sponsored by, or endorsed by Unity Technologies. Unity and related marks are trademarks of Unity Technologies or its affiliates.
+
+This software is provided as is, without warranty, under the [project license](LICENSE) and to the extent permitted by applicable law. Use it at your own risk, work on backups, and only use it with content you are authorized to access or modify. The project license does not grant rights to third-party content or components.
