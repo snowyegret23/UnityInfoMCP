@@ -53,8 +53,8 @@ jobs:
         shell: pwsh
         run: |
           python -m build --outdir python-dist
-          Move-Item "python-dist\unity_info_mcp-${env:VERSION}.tar.gz" "UnityInfoMCP-v${env:VERSION}.tar.gz"
-          Move-Item "python-dist\unity_info_mcp-${env:VERSION}-py3-none-any.whl" "UnityInfoMCP-v${env:VERSION}-py3-none-any.whl"
+          Copy-Item "python-dist\unity_info_mcp-${env:VERSION}.tar.gz" .
+          Copy-Item "python-dist\unity_info_mcp-${env:VERSION}-py3-none-any.whl" .
 
       - name: Create PyInstaller entry script
         shell: pwsh
@@ -92,8 +92,8 @@ jobs:
         run: |
           $files = @(
             "UnityInfoMCP_v${env:VERSION}.exe",
-            "UnityInfoMCP-v${env:VERSION}.tar.gz",
-            "UnityInfoMCP-v${env:VERSION}-py3-none-any.whl",
+            "unity_info_mcp-${env:VERSION}.tar.gz",
+            "unity_info_mcp-${env:VERSION}-py3-none-any.whl",
             "UnityInfoMCP-LICENSE.txt"
           )
           $hashes = foreach ($file in $files) {
@@ -119,8 +119,8 @@ jobs:
           generate_release_notes: true
           files: |
             UnityInfoMCP_v${{ steps.version.outputs.version }}.exe
-            UnityInfoMCP-v${{ steps.version.outputs.version }}.tar.gz
-            UnityInfoMCP-v${{ steps.version.outputs.version }}-py3-none-any.whl
+            unity_info_mcp-${{ steps.version.outputs.version }}.tar.gz
+            unity_info_mcp-${{ steps.version.outputs.version }}-py3-none-any.whl
             UnityInfoMCP-LICENSE.txt
             SHA256SUMS.txt
         env:
