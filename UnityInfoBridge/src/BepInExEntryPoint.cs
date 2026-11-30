@@ -1,8 +1,8 @@
 #if BEPINEX
 using BepInEx;
-#if MONO
+#if MONO && !BEPINEX5
 using BepInEx.Unity.Mono;
-#else
+#elif IL2CPP
 using BepInEx.Unity.IL2CPP;
 #endif
 

@@ -7,161 +7,94 @@
     <LangVersion>latest</LangVersion>
     <Nullable>disable</Nullable>
     <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
-    <Configurations>Release_BepInEx_Mono;Release_BepInEx_IL2CPP;Release_MelonLoader_Mono;Release_MelonLoader_IL2CPP</Configurations>
-    <UnityInfoVersionFile>$(MSBuildProjectDirectory)\..\..\version.txt</UnityInfoVersionFile>
+    <Configurations>Release_BepInEx5_Mono;Release_BepInEx_Mono;Release_BepInEx_IL2CPP;Release_MelonLoader_Mono;Release_MelonLoader_MonoModern;Release_MelonLoader_IL2CPP</Configurations>
+    <UnityInfoVersionFile>$(MSBuildProjectDirectory)/../../version.txt</UnityInfoVersionFile>
+    <ReferenceRoot Condition="'$(ReferenceRoot)' == ''">$(MSBuildProjectDirectory)/../includes</ReferenceRoot>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Release_BepInEx_Mono'">
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_BepInEx5_Mono'">
+    <TargetFramework>net35</TargetFramework>
+    <DefineConstants>TRACE;BEPINEX;BEPINEX5;MONO</DefineConstants>
+    <AssemblyName>UnityInfoBridge.BepInEx5.Mono</AssemblyName>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/bepinex5/mono</LoaderReferences>
+    <UnityBackend>mono</UnityBackend>
+    <RequiredLoaderAssemblies>BepInEx</RequiredLoaderAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_BepInEx_Mono'">
     <TargetFramework>net35</TargetFramework>
     <DefineConstants>TRACE;BEPINEX;MONO</DefineConstants>
     <AssemblyName>UnityInfoBridge.BepInEx.Mono</AssemblyName>
-    <OutputPath>..\Release\UnityInfoBridge.BepInEx.Mono\</OutputPath>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/bepinex/mono</LoaderReferences>
+    <UnityBackend>mono</UnityBackend>
+    <RequiredLoaderAssemblies>BepInEx.Core;BepInEx.Unity.Common;BepInEx.Unity.Mono</RequiredLoaderAssemblies>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Release_BepInEx_IL2CPP'">
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_BepInEx_IL2CPP'">
     <TargetFramework>net6.0</TargetFramework>
     <DefineConstants>TRACE;BEPINEX;IL2CPP</DefineConstants>
     <AssemblyName>UnityInfoBridge.BepInEx.IL2CPP</AssemblyName>
-    <OutputPath>..\Release\UnityInfoBridge.BepInEx.IL2CPP\</OutputPath>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/bepinex/il2cpp</LoaderReferences>
+    <UnityBackend>il2cpp</UnityBackend>
+    <RequiredLoaderAssemblies>BepInEx.Core;BepInEx.Unity.Common;BepInEx.Unity.IL2CPP;Il2CppInterop.Common;Il2CppInterop.Runtime</RequiredLoaderAssemblies>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Release_MelonLoader_Mono'">
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_MelonLoader_Mono'">
     <TargetFramework>net35</TargetFramework>
     <DefineConstants>TRACE;MELONLOADER;MONO</DefineConstants>
     <AssemblyName>UnityInfoBridge.MelonLoader.Mono</AssemblyName>
-    <OutputPath>..\Release\UnityInfoBridge.MelonLoader.Mono\</OutputPath>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/melonloader/mono</LoaderReferences>
+    <UnityBackend>mono</UnityBackend>
+    <RequiredLoaderAssemblies>MelonLoader</RequiredLoaderAssemblies>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)'=='Release_MelonLoader_IL2CPP'">
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_MelonLoader_MonoModern'">
+    <TargetFramework>net472</TargetFramework>
+    <DefineConstants>TRACE;MELONLOADER;MONO</DefineConstants>
+    <AssemblyName>UnityInfoBridge.MelonLoader.MonoModern</AssemblyName>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/melonloader/mono-modern</LoaderReferences>
+    <UnityBackend>mono</UnityBackend>
+    <RequiredLoaderAssemblies>MelonLoader</RequiredLoaderAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Release_MelonLoader_IL2CPP'">
     <TargetFramework>net6.0</TargetFramework>
     <DefineConstants>TRACE;MELONLOADER;IL2CPP</DefineConstants>
     <AssemblyName>UnityInfoBridge.MelonLoader.IL2CPP</AssemblyName>
-    <OutputPath>..\Release\UnityInfoBridge.MelonLoader.IL2CPP\</OutputPath>
+    <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/melonloader/il2cpp</LoaderReferences>
+    <UnityBackend>il2cpp</UnityBackend>
+    <RequiredLoaderAssemblies>MelonLoader;Il2CppInterop.Common;Il2CppInterop.Runtime</RequiredLoaderAssemblies>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <OutputPath>../Release/$(AssemblyName)/</OutputPath>
+    <UnityReferences Condition="'$(UnityReferences)' == ''">$(ReferenceRoot)/unity/$(UnityBackend)</UnityReferences>
+    <JsonFramework Condition="'$(TargetFramework)' == 'net35'">net35</JsonFramework>
+    <JsonFramework Condition="'$(TargetFramework)' == 'net472'">net45</JsonFramework>
+    <JsonFramework Condition="'$(TargetFramework)' == 'net6.0'">net6.0</JsonFramework>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="Newtonsoft.Json" Version="13.0.4" GeneratePathProperty="true" />
+    <PackageReference Condition="'$(TargetFramework)' == 'net35'" Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
+    <PackageReference Condition="'$(TargetFramework)' == 'net472'" Include="Microsoft.NETFramework.ReferenceAssemblies.net472" Version="1.0.3" PrivateAssets="all" />
+    <LoaderAssembly Include="$(RequiredLoaderAssemblies)" />
+    <UnityAssembly Condition="Exists('$(UnityReferences)/UnityEngine.dll')" Include="UnityEngine" />
+    <UnityAssembly Condition="'$(UnityBackend)' == 'il2cpp'" Include="Il2Cppmscorlib;UnityEngine.CoreModule" />
+    <UnityAssembly Condition="'$(UnityBackend)' == 'mono' and (Exists('$(UnityReferences)/UnityEngine.CoreModule.dll') or !Exists('$(UnityReferences)/UnityEngine.dll'))" Include="UnityEngine.CoreModule" />
+    <UnityAssembly Condition="'$(UnityBackend)' == 'il2cpp' and Exists('$(UnityReferences)/Il2CppSystem.Core.dll')" Include="Il2CppSystem.Core" />
+    <CompileReference Include="@(LoaderAssembly->'$(LoaderReferences)/%(Identity).dll');@(UnityAssembly->'$(UnityReferences)/%(Identity).dll')" />
+    <Reference Include="@(CompileReference)">
+      <Private>false</Private>
+    </Reference>
+    <Content Include="$(PkgNewtonsoft_Json)/lib/$(JsonFramework)/Newtonsoft.Json.dll" Link="Newtonsoft.Json.dll" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgNewtonsoft_Json)/LICENSE.md" Link="Newtonsoft.Json.LICENSE.md" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
-  <ItemGroup Condition="'$(TargetFramework)'=='net35'">
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net35" Version="1.0.3" PrivateAssets="all" />
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)'=='Release_BepInEx_Mono'">
-    <Reference Include="BepInEx.Core">
-      <HintPath>..\includes\bepinex\mono\BepInEx.Core.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="BepInEx.Unity.Common">
-      <HintPath>..\includes\bepinex\mono\BepInEx.Unity.Common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="BepInEx.Unity.Mono">
-      <HintPath>..\includes\bepinex\mono\BepInEx.Unity.Mono.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)'=='Release_BepInEx_IL2CPP'">
-    <Reference Include="BepInEx.Core">
-      <HintPath>..\includes\bepinex\il2cpp\BepInEx.Core.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="BepInEx.Unity.Common">
-      <HintPath>..\includes\bepinex\il2cpp\BepInEx.Unity.Common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="BepInEx.Unity.IL2CPP">
-      <HintPath>..\includes\bepinex\il2cpp\BepInEx.Unity.IL2CPP.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppInterop.Common">
-      <HintPath>..\includes\bepinex\il2cpp\Il2CppInterop.Common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppInterop.Runtime">
-      <HintPath>..\includes\bepinex\il2cpp\Il2CppInterop.Runtime.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)'=='Release_MelonLoader_Mono'">
-    <Reference Include="MelonLoader">
-      <HintPath>..\includes\melonloader\mono\MelonLoader.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(Configuration)'=='Release_MelonLoader_IL2CPP'">
-    <Reference Include="MelonLoader">
-      <HintPath>..\includes\melonloader\il2cpp\MelonLoader.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppInterop.Common">
-      <HintPath>..\includes\melonloader\il2cpp\Il2CppInterop.Common.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppInterop.Runtime">
-      <HintPath>..\includes\melonloader\il2cpp\Il2CppInterop.Runtime.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)'=='net35'">
-    <Reference Include="UnityEngine">
-      <HintPath>..\includes\unity\mono\UnityEngine.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>..\includes\unity\mono\UnityEngine.UI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)'=='net6.0'">
-    <Reference Include="Il2Cppmscorlib">
-      <HintPath>..\includes\unity\il2cpp\Il2Cppmscorlib.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="Il2CppSystem.Core">
-      <HintPath>..\includes\unity\il2cpp\Il2CppSystem.Core.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine">
-      <HintPath>..\includes\unity\il2cpp\UnityEngine.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.CoreModule">
-      <HintPath>..\includes\unity\il2cpp\UnityEngine.CoreModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UI">
-      <HintPath>..\includes\unity\il2cpp\UnityEngine.UI.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.UIModule">
-      <HintPath>..\includes\unity\il2cpp\UnityEngine.UIModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-    <Reference Include="UnityEngine.TextRenderingModule">
-      <HintPath>..\includes\unity\il2cpp\UnityEngine.TextRenderingModule.dll</HintPath>
-      <Private>false</Private>
-    </Reference>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)'=='net35'">
-    <Content Include="$(PkgNewtonsoft_Json)\lib\net35\Newtonsoft.Json.dll">
-      <Link>Newtonsoft.Json.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
-
-  <ItemGroup Condition="'$(TargetFramework)'=='net6.0'">
-    <Content Include="$(PkgNewtonsoft_Json)\lib\net6.0\Newtonsoft.Json.dll">
-      <Link>Newtonsoft.Json.dll</Link>
-      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
-    </Content>
-  </ItemGroup>
+  <Target Name="ValidateBuildReferences" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('%(CompileReference.Identity)')"
+           Text="Missing compile-only reference: %(CompileReference.Identity). See the bridge build instructions." />
+  </Target>
 
   <Target Name="GeneratePluginVersion" BeforeTargets="CoreCompile">
     <Error Condition="!Exists('$(UnityInfoVersionFile)')" Text="Missing version file: $(UnityInfoVersionFile)" />

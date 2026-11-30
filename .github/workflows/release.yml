@@ -81,78 +81,11 @@ jobs:
             --collect-all anyio `
             build_entry.py
 
-      - name: Build UnityInfoBridge variants
+      - name: Stage server release files
         shell: pwsh
         run: |
-          Set-Location UnityInfoBridge
-          .\build.ps1
-
-      - name: Prepare release artifacts
-        shell: pwsh
-        run: |
-          $version = $env:VERSION
-          $releaseRoot = Join-Path $PWD "release_artifacts"
-          $bridgeReleaseRoot = Join-Path $PWD "UnityInfoBridge\\Release"
-
-          function Ensure-Dir([string]$path) {
-            New-Item -ItemType Directory -Path $path -Force | Out-Null
-          }
-
-          function Copy-BridgeArtifacts([string]$sourceDir, [string]$targetDir, [string]$mainDllName) {
-            if (-not (Test-Path $sourceDir)) {
-              throw "Missing build output directory: $sourceDir"
-            }
-
-            Ensure-Dir $targetDir
-
-            $mainPdbName = [System.IO.Path]::GetFileNameWithoutExtension($mainDllName) + ".pdb"
-            $mainDepsName = [System.IO.Path]::GetFileNameWithoutExtension($mainDllName) + ".deps.json"
-            Get-ChildItem -Path $sourceDir -File | ForEach-Object {
-              $destinationName = $_.Name
-              if ($_.Name -ieq $mainDllName) {
-                $destinationName = "UnityInfoBridge.dll"
-              } elseif ($_.Name -ieq $mainPdbName) {
-                $destinationName = "UnityInfoBridge.pdb"
-              } elseif ($_.Name -ieq $mainDepsName) {
-                $destinationName = "UnityInfoBridge.deps.json"
-              }
-
-              Copy-Item -Path $_.FullName -Destination (Join-Path $targetDir $destinationName) -Force
-            }
-          }
-
-          function New-MelonLoaderZip([string]$runtime, [string]$sourceDir, [string]$mainDllName) {
-            $packageRoot = Join-Path $releaseRoot "melonloader_${runtime}"
-            $modsDir = Join-Path $packageRoot "Mods"
-            $zipPath = Join-Path $PWD "UnityInfoBridge_v${version}_MelonLoader_${runtime}.zip"
-
-            Copy-BridgeArtifacts $sourceDir $modsDir $mainDllName
-            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-            Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath
-          }
-
-          function New-BepInExZip([string]$runtime, [string]$sourceDir, [string]$mainDllName) {
-            $packageRoot = Join-Path $releaseRoot "bepinex_${runtime}"
-            $pluginDir = Join-Path $packageRoot "BepInEx\\plugins\\UnityInfoBridge"
-            $zipPath = Join-Path $PWD "UnityInfoBridge_v${version}_BepInEx_${runtime}.zip"
-
-            Copy-BridgeArtifacts $sourceDir $pluginDir $mainDllName
-            if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
-            Compress-Archive -Path (Join-Path $packageRoot "*") -DestinationPath $zipPath
-          }
-
-          $melonMonoDir = Join-Path $bridgeReleaseRoot "UnityInfoBridge.MelonLoader.Mono"
-          $melonIl2CppDir = Join-Path $bridgeReleaseRoot "UnityInfoBridge.MelonLoader.IL2CPP"
-          $bepMonoDir = Join-Path $bridgeReleaseRoot "UnityInfoBridge.BepInEx.Mono"
-          $bepIl2CppDir = Join-Path $bridgeReleaseRoot "UnityInfoBridge.BepInEx.IL2CPP"
-
-          Ensure-Dir $releaseRoot
-          Copy-Item -Path (Join-Path $PWD "pyinstaller-dist\\UnityInfoMCP_v${version}.exe") -Destination (Join-Path $PWD "UnityInfoMCP_v${version}.exe") -Force
-
-          New-MelonLoaderZip "Mono" $melonMonoDir "UnityInfoBridge.MelonLoader.Mono.dll"
-          New-MelonLoaderZip "IL2CPP" $melonIl2CppDir "UnityInfoBridge.MelonLoader.IL2CPP.dll"
-          New-BepInExZip "Mono" $bepMonoDir "UnityInfoBridge.BepInEx.Mono.dll"
-          New-BepInExZip "IL2CPP" $bepIl2CppDir "UnityInfoBridge.BepInEx.IL2CPP.dll"
+          Copy-Item -LiteralPath "pyinstaller-dist/UnityInfoMCP_v${env:VERSION}.exe" -Destination .
+          Copy-Item -LiteralPath LICENSE -Destination UnityInfoMCP-LICENSE.txt
 
       - name: Generate checksums
         shell: pwsh
@@ -161,10 +94,7 @@ jobs:
             "UnityInfoMCP_v${env:VERSION}.exe",
             "UnityInfoMCP-v${env:VERSION}.tar.gz",
             "UnityInfoMCP-v${env:VERSION}-py3-none-any.whl",
-            "UnityInfoBridge_v${env:VERSION}_MelonLoader_Mono.zip",
-            "UnityInfoBridge_v${env:VERSION}_MelonLoader_IL2CPP.zip",
-            "UnityInfoBridge_v${env:VERSION}_BepInEx_Mono.zip",
-            "UnityInfoBridge_v${env:VERSION}_BepInEx_IL2CPP.zip"
+            "UnityInfoMCP-LICENSE.txt"
           )
           $hashes = foreach ($file in $files) {
             $hash = (Get-FileHash $file -Algorithm SHA256).Hash.ToLower()
@@ -191,10 +121,7 @@ jobs:
             UnityInfoMCP_v${{ steps.version.outputs.version }}.exe
             UnityInfoMCP-v${{ steps.version.outputs.version }}.tar.gz
             UnityInfoMCP-v${{ steps.version.outputs.version }}-py3-none-any.whl
-            UnityInfoBridge_v${{ steps.version.outputs.version }}_MelonLoader_Mono.zip
-            UnityInfoBridge_v${{ steps.version.outputs.version }}_MelonLoader_IL2CPP.zip
-            UnityInfoBridge_v${{ steps.version.outputs.version }}_BepInEx_Mono.zip
-            UnityInfoBridge_v${{ steps.version.outputs.version }}_BepInEx_IL2CPP.zip
+            UnityInfoMCP-LICENSE.txt
             SHA256SUMS.txt
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

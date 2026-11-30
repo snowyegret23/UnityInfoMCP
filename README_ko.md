@@ -39,10 +39,9 @@ UnityInfoMCP는 실행 중인 Unity 게임을 AI 클라이언트에서 조사하
 - `pydantic>=2.0`
 - `UnityInfoBridge` 빌드 시 .NET SDK 8.0+
 - 지원되는 Unity 모드 로더:
-  - BepInEx BE #754+ Mono
-  - BepInEx BE #754+ IL2CPP
-  - MelonLoader 0.7.2 Mono
-  - MelonLoader 0.7.2 IL2CPP
+  - [BepInEx 5.4.23.6](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) (Mono)
+  - [BepInEx 6 BE #793](https://builds.bepinex.dev/projects/bepinex_be) (Mono 및 IL2CPP)
+  - [MelonLoader 0.7.3](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) (Mono 및 IL2CPP)
 
 ## 버전 관리
 
@@ -185,56 +184,30 @@ PyPI/로컬 Python 설치용 Claude Desktop `claude_desktop_config.json` 예시:
 
 ## UnityInfoBridge 빌드
 
-브리지 프로젝트는 `UnityInfoBridge/includes` 아래의 로컬 참조 DLL을 사용하며, 별도의 외부 의존성 동기화 단계가 필요 없습니다.
-
-지원되는 모든 변형 빌드:
+저장소 루트에서 아래 명령을 실행하세요. 첫 명령은 공식 로더 참조 파일을 내려받고 체크섬을 확인합니다. Unity 어셈블리는 본인의 게임 설치 폴더에서 가져와 컴파일에만 사용합니다.
 
 ```powershell
-Set-Location UnityInfoBridge
-.\build.ps1
+.\UnityInfoBridge\Get-LoaderReferences.ps1
+.\UnityInfoBridge\build.ps1 -Configurations Release_BepInEx5_Mono -MonoAssemblies "C:\Games\Example\Example_Data\Managed" -Package
+.\UnityInfoBridge\build.ps1 -Configurations Release_BepInEx_IL2CPP -BepInExInteropAssemblies "C:\Games\Example\BepInEx\interop" -Package
 ```
 
-특정 변형만 빌드:
+| 로더 / 게임 런타임 | 빌드 구성 | 어셈블리 경로 옵션 |
+|---|---|---|
+| BepInEx 5.4.23.6 / Mono | `Release_BepInEx5_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / Mono | `Release_BepInEx_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / IL2CPP | `Release_BepInEx_IL2CPP` | `-BepInExInteropAssemblies` |
+| MelonLoader 0.7.3 / 레거시 Mono | `Release_MelonLoader_Mono` | `-MonoAssemblies` |
+| MelonLoader 0.7.3 / 최신 Mono (net472) | `Release_MelonLoader_MonoModern` | `-MonoAssemblies` |
+| MelonLoader 0.7.3 / IL2CPP | `Release_MelonLoader_IL2CPP` | `-MelonLoaderInteropAssemblies` |
 
-```powershell
-Set-Location UnityInfoBridge
-.\build.ps1 -Configurations Release_BepInEx_IL2CPP
-```
-
-빌드 출력:
-
-- `UnityInfoBridge/Release/UnityInfoBridge.BepInEx.Mono/`
-- `UnityInfoBridge/Release/UnityInfoBridge.BepInEx.IL2CPP/`
-- `UnityInfoBridge/Release/UnityInfoBridge.MelonLoader.Mono/`
-- `UnityInfoBridge/Release/UnityInfoBridge.MelonLoader.IL2CPP/`
-
-각 출력에는 브리지 어셈블리와 `Newtonsoft.Json.dll`이 포함됩니다. IL2CPP 출력에는 `UnityInfoBridge.*.deps.json`도 포함됩니다.
+Mono 게임은 `<게임명>_Data/Managed` 폴더를 지정하세요. IL2CPP 게임은 먼저 로더와 함께 실행해 어셈블리를 생성한 뒤, 해당 설치의 `BepInEx/interop` 또는 `MelonLoader/Il2CppAssemblies` 폴더를 지정하세요.
 
 ## 릴리즈 패키지
 
-릴리즈 워크플로우는 다음 파일을 생성합니다.
+MCP 서버는 [릴리즈](https://github.com/snowyegret23/UnityInfoMCP/releases) 또는 PyPI에서 받을 수 있습니다. 브리지 ZIP은 위 예시처럼 `-Package`를 붙이면 `UnityInfoBridge/Release/`에 생성됩니다. ZIP에는 브리지, Newtonsoft.Json, 라이선스 고지가 들어가며 Unity와 로더 DLL은 포함하지 않습니다.
 
-- `UnityInfoMCP_vx.x.x.exe`
-- `UnityInfoMCP-vx.x.x.tar.gz`
-- `UnityInfoMCP-vx.x.x-py3-none-any.whl`
-- `UnityInfoBridge_vx.x.x_MelonLoader_Mono.zip`
-- `UnityInfoBridge_vx.x.x_MelonLoader_IL2CPP.zip`
-- `UnityInfoBridge_vx.x.x_BepInEx_Mono.zip`
-- `UnityInfoBridge_vx.x.x_BepInEx_IL2CPP.zip`
-- `SHA256SUMS.txt`
-
-릴리즈 버전은 `version.txt`에서 읽습니다. 릴리즈할 때는 이 파일만 한 번 수정한 뒤 릴리즈 워크플로우를 실행하면 됩니다. 워크플로우는 Trusted Publishing으로 Python wheel과 sdist도 PyPI에 배포합니다.
-
-브리지 zip 내부 구조:
-
-| 패키지 | 파일 |
-|---|---|
-| MelonLoader Mono | `Mods/UnityInfoBridge.dll`, `Mods/Newtonsoft.Json.dll` |
-| MelonLoader IL2CPP | `Mods/UnityInfoBridge.dll`, `Mods/Newtonsoft.Json.dll`, `Mods/UnityInfoBridge.deps.json` |
-| BepInEx Mono | `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.dll`, `BepInEx/plugins/UnityInfoBridge/Newtonsoft.Json.dll` |
-| BepInEx IL2CPP | `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.dll`, `BepInEx/plugins/UnityInfoBridge/Newtonsoft.Json.dll`, `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.deps.json` |
-
-게임의 로더와 런타임에 맞는 브리지 zip을 게임 루트에 압축 해제하면 됩니다.
+게임의 로더와 런타임에 맞는 ZIP **하나만** 게임 루트에 압축 해제하세요. BepInEx는 `BepInEx/plugins/UnityInfoBridge/`, MelonLoader는 `Mods/`에 설치됩니다. 다른 빌드로 전환하기 전에 이전 브리지 파일을 제거하세요.
 
 ## MCP 도구 구성
 
@@ -304,7 +277,11 @@ UnityInfoMCP.set_component_member({
 - 브리지 프로토콜: `docs/bridge-protocol.md`
 - 도구 카탈로그: `docs/tool-catalog.md`
 
-## Unity와의 관계 및 사용 안내
+## 라이선스
+
+[MIT](LICENSE). 배포물에 포함되는 Newtonsoft.Json의 MIT 고지는 별도로 유지합니다.
+
+## 면책 조항
 
 이 프로젝트는 독립적으로 개발되었으며 Unity Technologies와 제휴 관계가 없고, 후원이나 공식 보증을 받지 않습니다. Unity 및 관련 표장은 Unity Technologies 또는 그 계열사의 상표입니다.
 

@@ -39,10 +39,9 @@ Important details:
 - `pydantic>=2.0`
 - .NET SDK 8.0+ when building `UnityInfoBridge`
 - A supported Unity mod loader for the bridge plugin:
-  - BepInEx BE #754+ Mono
-  - BepInEx BE #754+ IL2CPP
-  - MelonLoader 0.7.2 Mono
-  - MelonLoader 0.7.2 IL2CPP
+  - [BepInEx 5.4.23.6](https://github.com/BepInEx/BepInEx/releases/tag/v5.4.23.6) (Mono)
+  - [BepInEx 6 BE #793](https://builds.bepinex.dev/projects/bepinex_be) (Mono and IL2CPP)
+  - [MelonLoader 0.7.3](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) (Mono and IL2CPP)
 
 ## Versioning
 
@@ -185,56 +184,30 @@ See `.env.example` for a copyable template.
 
 ## Build UnityInfoBridge
 
-The bridge project uses local reference DLLs from `UnityInfoBridge/includes` and does not require an external dependency sync step.
-
-Build all supported variants:
+Run the commands below from the repository root. The first command downloads and verifies the official loader build references. Unity assemblies come from your own game installation and are used only to compile the bridge.
 
 ```powershell
-Set-Location UnityInfoBridge
-.\build.ps1
+.\UnityInfoBridge\Get-LoaderReferences.ps1
+.\UnityInfoBridge\build.ps1 -Configurations Release_BepInEx5_Mono -MonoAssemblies "C:\Games\Example\Example_Data\Managed" -Package
+.\UnityInfoBridge\build.ps1 -Configurations Release_BepInEx_IL2CPP -BepInExInteropAssemblies "C:\Games\Example\BepInEx\interop" -Package
 ```
 
-Build a specific variant:
+| Loader / game runtime | Build configuration | Assemblies argument |
+|---|---|---|
+| BepInEx 5.4.23.6 / Mono | `Release_BepInEx5_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / Mono | `Release_BepInEx_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / IL2CPP | `Release_BepInEx_IL2CPP` | `-BepInExInteropAssemblies` |
+| MelonLoader 0.7.3 / legacy Mono | `Release_MelonLoader_Mono` | `-MonoAssemblies` |
+| MelonLoader 0.7.3 / modern Mono (net472) | `Release_MelonLoader_MonoModern` | `-MonoAssemblies` |
+| MelonLoader 0.7.3 / IL2CPP | `Release_MelonLoader_IL2CPP` | `-MelonLoaderInteropAssemblies` |
 
-```powershell
-Set-Location UnityInfoBridge
-.\build.ps1 -Configurations Release_BepInEx_IL2CPP
-```
-
-Build outputs:
-
-- `UnityInfoBridge/Release/UnityInfoBridge.BepInEx.Mono/`
-- `UnityInfoBridge/Release/UnityInfoBridge.BepInEx.IL2CPP/`
-- `UnityInfoBridge/Release/UnityInfoBridge.MelonLoader.Mono/`
-- `UnityInfoBridge/Release/UnityInfoBridge.MelonLoader.IL2CPP/`
-
-Each output includes the bridge assembly and `Newtonsoft.Json.dll`. IL2CPP outputs also include `UnityInfoBridge.*.deps.json`.
+For Mono, use the game's `<Game>_Data/Managed` folder. For IL2CPP, start the game with its loader first to generate the assemblies. Use `BepInEx/interop` or `MelonLoader/Il2CppAssemblies` from that installation.
 
 ## Release Packages
 
-The release workflow produces:
+Download the MCP server from [Releases](https://github.com/snowyegret23/UnityInfoMCP/releases) or PyPI. To build a bridge ZIP, add `-Package` as shown above. ZIPs are written to `UnityInfoBridge/Release/` and contain the bridge, Newtonsoft.Json, and license notices, not Unity or loader DLLs.
 
-- `UnityInfoMCP_vx.x.x.exe`
-- `UnityInfoMCP-vx.x.x.tar.gz`
-- `UnityInfoMCP-vx.x.x-py3-none-any.whl`
-- `UnityInfoBridge_vx.x.x_MelonLoader_Mono.zip`
-- `UnityInfoBridge_vx.x.x_MelonLoader_IL2CPP.zip`
-- `UnityInfoBridge_vx.x.x_BepInEx_Mono.zip`
-- `UnityInfoBridge_vx.x.x_BepInEx_IL2CPP.zip`
-- `SHA256SUMS.txt`
-
-Release versioning comes from `version.txt`. Update that file once, then run the release workflow. The workflow also publishes the Python wheel and sdist to PyPI through Trusted Publishing.
-
-Bridge zip layout:
-
-| Package | Files |
-|---|---|
-| MelonLoader Mono | `Mods/UnityInfoBridge.dll`, `Mods/Newtonsoft.Json.dll` |
-| MelonLoader IL2CPP | `Mods/UnityInfoBridge.dll`, `Mods/Newtonsoft.Json.dll`, `Mods/UnityInfoBridge.deps.json` |
-| BepInEx Mono | `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.dll`, `BepInEx/plugins/UnityInfoBridge/Newtonsoft.Json.dll` |
-| BepInEx IL2CPP | `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.dll`, `BepInEx/plugins/UnityInfoBridge/Newtonsoft.Json.dll`, `BepInEx/plugins/UnityInfoBridge/UnityInfoBridge.deps.json` |
-
-Extract the bridge zip that matches the game's loader/runtime into the game root.
+Extract **one** bridge ZIP matching the loader and runtime into the game root. For BepInEx the plugin goes in `BepInEx/plugins/UnityInfoBridge/`. For MelonLoader it goes in `Mods/`. Remove any older copy of the bridge before switching variants.
 
 ## MCP Tool Surface
 
@@ -304,7 +277,11 @@ Runtime object and component IDs are session-specific. Re-discover them with `se
 - Bridge protocol: `docs/bridge-protocol.md`
 - Tool catalog: `docs/tool-catalog.md`
 
-## Unity affiliation and use
+## License
+
+[MIT](LICENSE). The packaged Newtonsoft.Json dependency retains its own MIT notice.
+
+## Disclaimer
 
 This is an independent project. It is not affiliated with, sponsored by, or endorsed by Unity Technologies. Unity and related marks are trademarks of Unity Technologies or its affiliates.
 
