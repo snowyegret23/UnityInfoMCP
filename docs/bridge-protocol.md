@@ -58,6 +58,8 @@ Transport: line-delimited JSON-RPC 2.0 over localhost TCP.
 - `-32011`: object_not_found
 - `-32012`: scene_not_found
 - `-32013`: component_not_found
+- `-32014`: type_not_found
+- `-32015`: type_ambiguous
 - `-32021`: file_exists
 - `-32022`: capture_failed
 - `-32050`: internal_bridge_error
@@ -69,6 +71,18 @@ Transport: line-delimited JSON-RPC 2.0 over localhost TCP.
 - `ping(params: { include_runtime?: bool })`
 - `get_capabilities(params: {})`
 - `get_runtime_summary(params: {})`
+
+### Read-only runtime type discovery
+
+- `list_runtime_assemblies(params: { query?: string, offset?: number, limit?: number })`
+- `find_types(params: { query: string, assembly?: string, base_type?: string, match_mode?: "exact"|"contains"|"glob", offset?: number, limit?: number })`
+- `inspect_type(params: { type_name: string, assembly?: string, include_non_public?: bool, include_inherited?: bool, member_kind?: "all"|"field"|"property"|"method"|"event"|"constructor", offset?: number, limit?: number })`
+- `find_instances_of_type(params: { type_name: string, assembly?: string, scene_name?: string, include_inactive?: bool, include_derived?: bool, offset?: number, limit?: number })`
+- `get_object_references(params: { instance_id: number, include_non_public?: bool, limit?: number })`
+
+Pagination defaults to `offset=0` and `limit=50`; offsets must be nonnegative and limits must be in 1–200. `get_object_references` has a limit but no offset. `assembly`, when present, is an exact simple or full assembly name. `type_name` and `base_type` are exact full names. `find_types` defaults to `match_mode="contains"`. `inspect_type` defaults to public, declared members and `member_kind="all"`. The scene instance search defaults to including inactive objects and derived types; it only finds GameObjects and Components in loaded scenes.
+
+Type discovery starts from loaded assemblies and does not invoke inspected members. In IL2CPP it sees managed wrappers, not the full native type table. Check `metadata_scope` and the partial-metadata counters before treating an empty result as conclusive. Instance pages describe the current scene; run the query again from offset zero after the scene changes. Object reference inspection starts from a scene GameObject or Component and reads direct outgoing Unity-object instance fields only; it excludes getters, static fields, collections, and reverse references. It defaults to public fields. Bridges that do not implement these methods return `-32601` / `method_not_found`; check `get_capabilities` before using them.
 
 ### Scene and hierarchy
 

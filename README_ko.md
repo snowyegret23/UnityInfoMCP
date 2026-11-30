@@ -226,6 +226,7 @@ MCP 서버는 [릴리즈](https://github.com/snowyegret23/UnityInfoMCP/releases)
 | 브리지/런타임 | `bridge_status`, `list_bridge_targets`, `select_bridge_target`, `get_runtime_summary` |
 | 씬과 계층 | `list_scenes`, `get_scene_hierarchy`, `find_gameobjects_by_name`, `resolve_instance_id`, `get_gameobject`, `get_gameobject_by_path`, `get_gameobject_children` |
 | 컴포넌트와 필드 | `get_components`, `get_component`, `get_component_fields`, `search_component_fields` |
+| 런타임 타입 | `list_runtime_assemblies`, `find_types`, `inspect_type`, `find_instances_of_type`, `get_object_references` |
 | 텍스트와 현지화 | `list_text_elements`, `search_text`, `get_text_context` |
 | 스냅샷 | `snapshot_gameobject`, `snapshot_scene` |
 | 라이브 수정 | `set_gameobject_active`, `set_component_member`, `set_text` |

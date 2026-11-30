@@ -89,6 +89,27 @@ FieldDepthParam = Annotated[
     Field(ge=0, description="Recursive field/object serialization depth. Higher values are slower and noisier."),
 ]
 
+RuntimeQueryParam = Annotated[
+    str,
+    Field(min_length=1, description="Non-empty type-name text or glob pattern, according to match_mode."),
+]
+RuntimeTypeNameParam = Annotated[
+    str,
+    Field(min_length=1, description="Exact full type name returned by find_types, including its namespace."),
+]
+RuntimeAssemblyParam = Annotated[
+    str | None,
+    Field(description="Exact simple or full assembly name from list_runtime_assemblies; omit to search all assemblies."),
+]
+RuntimeOffsetParam = Annotated[
+    int,
+    Field(ge=0, description="Number of matching entries to skip. Start at 0."),
+]
+RuntimeLimitParam = Annotated[
+    int,
+    Field(ge=1, le=200, description="Maximum result count, from 1 to 200."),
+]
+
 
 def unity_tool(
     *,
@@ -611,6 +632,169 @@ async def bridge_status(
 async def get_runtime_summary() -> dict[str, Any]:
     """Return game/runtime metadata (process, Unity version, loaded scenes count, player state)."""
     return await _invoke("get_runtime_summary")
+
+
+@unity_tool(
+    title="List Runtime Assemblies",
+    category="runtime",
+    bridge_methods="list_runtime_assemblies",
+    read_only=True,
+    description="""
+    List assemblies already loaded by the selected Unity runtime. Optionally filter by name.
+    Use this before searching types or to disambiguate identical full type names.
+    """,
+)
+async def list_runtime_assemblies(
+    query: Annotated[
+        str | None,
+        Field(description="Optional assembly-name fragment; omit to list all loaded assemblies."),
+    ] = None,
+    offset: RuntimeOffsetParam = 0,
+    limit: RuntimeLimitParam = 50,
+) -> dict[str, Any]:
+    return await _invoke("list_runtime_assemblies", {"query": query, "offset": offset, "limit": limit})
+
+
+@unity_tool(
+    title="Find Runtime Types",
+    category="runtime",
+    bridge_methods="find_types",
+    read_only=True,
+    description="""
+    Find type metadata in already loaded assemblies without loading new assemblies.
+    Use the resulting full type and assembly names with inspect_type or find_instances_of_type.
+    """,
+)
+async def find_types(
+    query: RuntimeQueryParam,
+    assembly: RuntimeAssemblyParam = None,
+    base_type: Annotated[
+        str | None,
+        Field(description="Optional exact full base type name, including its namespace."),
+    ] = None,
+    match_mode: Annotated[
+        Literal["exact", "contains", "glob"],
+        Field(description="Type-name matching mode: exact, contains, or glob."),
+    ] = "contains",
+    offset: RuntimeOffsetParam = 0,
+    limit: RuntimeLimitParam = 50,
+) -> dict[str, Any]:
+    return await _invoke(
+        "find_types",
+        {
+            "query": query,
+            "assembly": assembly,
+            "base_type": base_type,
+            "match_mode": match_mode,
+            "offset": offset,
+            "limit": limit,
+        },
+    )
+
+
+@unity_tool(
+    title="Inspect Runtime Type",
+    category="runtime",
+    bridge_methods="inspect_type",
+    read_only=True,
+    description="""
+    Inspect the metadata of an exact loaded type, including member signatures.
+    Does not instantiate the type, read property values, or invoke methods.
+    """,
+)
+async def inspect_type(
+    type_name: RuntimeTypeNameParam,
+    assembly: RuntimeAssemblyParam = None,
+    include_non_public: Annotated[
+        bool,
+        Field(description="Include non-public member metadata."),
+    ] = False,
+    include_inherited: Annotated[
+        bool,
+        Field(description="Include inherited member metadata as well as declared members."),
+    ] = False,
+    member_kind: Annotated[
+        Literal["all", "field", "property", "method", "event", "constructor"],
+        Field(description="Restrict the returned metadata to one member kind, or use all."),
+    ] = "all",
+    offset: RuntimeOffsetParam = 0,
+    limit: RuntimeLimitParam = 50,
+) -> dict[str, Any]:
+    return await _invoke(
+        "inspect_type",
+        {
+            "type_name": type_name,
+            "assembly": assembly,
+            "include_non_public": include_non_public,
+            "include_inherited": include_inherited,
+            "member_kind": member_kind,
+            "offset": offset,
+            "limit": limit,
+        },
+    )
+
+
+@unity_tool(
+    title="Find Scene Instances of Type",
+    category="object-search",
+    bridge_methods="find_instances_of_type",
+    read_only=True,
+    description="""
+    Find loaded scene GameObjects or Components matching an exact type or its derived types.
+    This is not a managed heap or asset search. Use the returned instance IDs with object inspection tools.
+    """,
+)
+async def find_instances_of_type(
+    type_name: RuntimeTypeNameParam,
+    assembly: RuntimeAssemblyParam = None,
+    scene_name: Annotated[
+        str | None,
+        Field(description="Optional Unity scene name; omit to search across loaded scenes."),
+    ] = None,
+    include_inactive: IncludeInactiveParam = True,
+    include_derived: Annotated[
+        bool,
+        Field(description="Accept compatible derived runtime types as well as the resolved exact type."),
+    ] = True,
+    offset: RuntimeOffsetParam = 0,
+    limit: RuntimeLimitParam = 50,
+) -> dict[str, Any]:
+    return await _invoke(
+        "find_instances_of_type",
+        {
+            "type_name": type_name,
+            "assembly": assembly,
+            "scene_name": scene_name,
+            "include_inactive": include_inactive,
+            "include_derived": include_derived,
+            "offset": offset,
+            "limit": limit,
+        },
+    )
+
+
+@unity_tool(
+    title="Get Outgoing Unity Object References",
+    category="object-inspection",
+    bridge_methods="get_object_references",
+    read_only=True,
+    description="""
+    Read outgoing direct Unity object references from an instance's fields.
+    Does not call property getters, inspect statics, traverse collections, or look for incoming references.
+    """,
+)
+async def get_object_references(
+    instance_id: ObjectInstanceIdParam,
+    include_non_public: Annotated[
+        bool,
+        Field(description="Include non-public instance fields where the bridge can safely read them."),
+    ] = False,
+    limit: RuntimeLimitParam = 50,
+) -> dict[str, Any]:
+    return await _invoke(
+        "get_object_references",
+        {"instance_id": instance_id, "include_non_public": include_non_public, "limit": limit},
+    )
 
 
 @unity_tool(

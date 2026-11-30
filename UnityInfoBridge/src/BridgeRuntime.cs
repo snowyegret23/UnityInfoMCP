@@ -295,7 +295,9 @@ namespace UnityInfoBridge
                 JObject args = req["params"] as JObject ?? new JObject();
 
                 timeoutMs = ResolveDispatchTimeoutMs(method);
-                object result = MainThreadDispatcher.Invoke(delegate { return UnityInspectionService.Dispatch(method, args); }, timeoutMs);
+                object result = IsManagedMetadataMethod(method)
+                    ? UnityInspectionService.Dispatch(method, args)
+                    : MainThreadDispatcher.Invoke(delegate { return UnityInspectionService.Dispatch(method, args); }, timeoutMs);
                 return BuildSuccess(id, result);
             }
             catch (BridgeRpcException ex)
@@ -321,6 +323,11 @@ namespace UnityInfoBridge
             }
         }
 
+        private static bool IsManagedMetadataMethod(string method)
+        {
+            return method == "list_runtime_assemblies" || method == "find_types" || method == "inspect_type";
+        }
+
         private static int ResolveDispatchTimeoutMs(string method)
         {
             if (string.IsNullOrEmpty(method)) return DefaultDispatchTimeoutMs;
@@ -334,6 +341,8 @@ namespace UnityInfoBridge
                 case "search_component_fields":
                 case "search_text":
                 case "list_text_elements":
+                case "find_instances_of_type":
+                case "get_object_references":
                     return HeavyDispatchTimeoutMs;
                 default:
                     return DefaultDispatchTimeoutMs;

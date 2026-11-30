@@ -21,6 +21,7 @@ namespace UnityInfoBridge
         private static readonly string[] MethodNames =
         {
             "ping", "get_capabilities", "get_runtime_summary", "list_scenes",
+            "list_runtime_assemblies", "find_types", "inspect_type", "find_instances_of_type", "get_object_references",
             "get_scene_hierarchy", "find_gameobjects_by_name", "resolve_instance_id",
             "get_gameobject", "get_gameobject_by_path", "get_gameobject_children",
             "get_components", "get_component", "get_component_fields", "search_component_fields",
@@ -36,6 +37,11 @@ namespace UnityInfoBridge
                 case "ping": return Ping(args);
                 case "get_capabilities": return GetCapabilities();
                 case "get_runtime_summary": return RuntimeSummary();
+                case "list_runtime_assemblies": return ListRuntimeAssemblies(args);
+                case "find_types": return FindTypes(args);
+                case "inspect_type": return InspectType(args);
+                case "find_instances_of_type": return FindInstancesOfType(args);
+                case "get_object_references": return GetObjectReferences(args);
                 case "list_scenes": return ListScenes();
                 case "get_scene_hierarchy": return SceneHierarchy(args);
                 case "find_gameobjects_by_name": return FindByName(args);

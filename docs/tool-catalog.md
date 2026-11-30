@@ -21,6 +21,11 @@ Every public tool is registered with MCP-standard metadata so clients and models
 | `list_bridge_targets` | `ping` (multi-port scan) | Discover all running game bridges on localhost (`16001~16100`). |
 | `select_bridge_target` | `ping` | Choose which discovered game target subsequent tools should use. |
 | `get_runtime_summary` | `get_runtime_summary` | Quick runtime metadata (process, Unity version, active scene). |
+| `list_runtime_assemblies` | `list_runtime_assemblies` | List already loaded assemblies and choose an exact assembly filter. |
+| `find_types` | `find_types` | Search loaded type names with optional assembly and base type filters. |
+| `inspect_type` | `inspect_type` | Read member metadata and signatures without calling methods or property getters. |
+| `find_instances_of_type` | `find_instances_of_type` | Find matching Unity GameObjects and Components in loaded scenes. |
+| `get_object_references` | `get_object_references` | Follow outgoing direct Unity object references stored in instance fields only. |
 | `list_scenes` | `list_scenes` | Enumerate currently loaded scenes. |
 | `get_scene_hierarchy` | `get_scene_hierarchy` | Inspect hierarchy tree for scene logic/UI discovery. |
 | `find_gameobjects_by_name` | `find_gameobjects_by_name` | Name-based search (buttons, menus, controllers, managers). |
@@ -42,6 +47,15 @@ Every public tool is registered with MCP-standard metadata so clients and models
 | `invoke_component_method` | `invoke_component_method` | Invoke one public instance no-argument void method on an exact component and expected process, once on the selected bridge. |
 | `set_text` | `set_text` | Temporarily patch live UI text without rebuilding the game. |
 | `capture_screenshot` | `capture_screenshot` | Send the current game frame back to the MCP client as a PNG plus metadata. Provide `output_path` if you also want the file to remain on disk. |
+
+## Runtime type discovery
+
+1. Check `bridge_status` with capabilities enabled. Older UnityInfoBridge binaries return `method_not_found` for these five tools; install a bridge that advertises them.
+2. Use `list_runtime_assemblies` and `find_types` to identify an exact full type name and its assembly.
+3. Use `inspect_type` to read definitions and signatures, then `find_instances_of_type` to find matching GameObjects or Components in loaded scenes.
+4. Use `get_object_references` on a known instance ID to inspect its direct outgoing Unity object fields. It does not evaluate getters, enumerate collections, or crawl the managed heap.
+
+Paginated tools use `offset=0` and `limit=50` by default. Offsets are nonnegative and limits are 1–200.
 
 ## Typical localization workflow with these tools
 

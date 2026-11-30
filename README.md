@@ -226,6 +226,7 @@ Tool groups:
 | Bridge/runtime | `bridge_status`, `list_bridge_targets`, `select_bridge_target`, `get_runtime_summary` |
 | Scene and hierarchy | `list_scenes`, `get_scene_hierarchy`, `find_gameobjects_by_name`, `resolve_instance_id`, `get_gameobject`, `get_gameobject_by_path`, `get_gameobject_children` |
 | Components and fields | `get_components`, `get_component`, `get_component_fields`, `search_component_fields` |
+| Runtime types | `list_runtime_assemblies`, `find_types`, `inspect_type`, `find_instances_of_type`, `get_object_references` |
 | Text and localization | `list_text_elements`, `search_text`, `get_text_context` |
 | Snapshots | `snapshot_gameobject`, `snapshot_scene` |
 | Live edits | `set_gameobject_active`, `set_component_member`, `set_text` |

@@ -34,3 +34,4 @@ while (!worker.Join(5))
 if (failure != null || value != unityThread)
     throw new Exception("Dispatch must execute on, and return results from, the Unity thread.", failure);
 Console.WriteLine("Dispatcher regression tests passed.");
+TypeCatalogTests.Run();
