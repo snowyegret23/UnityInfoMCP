@@ -56,30 +56,9 @@ jobs:
           Copy-Item "python-dist\unity_info_mcp-${env:VERSION}.tar.gz" .
           Copy-Item "python-dist\unity_info_mcp-${env:VERSION}-py3-none-any.whl" .
 
-      - name: Create PyInstaller entry script
+      - name: Build and smoke-test UnityInfoMCP executable
         shell: pwsh
-        run: |
-          @'
-          from UnityInfoMCP.__main__ import main
-
-          if __name__ == "__main__":
-              main()
-          '@ | Set-Content -Path build_entry.py -Encoding utf8
-
-      - name: Build UnityInfoMCP executable
-        shell: pwsh
-        run: |
-          pyinstaller --noconfirm --clean --onefile `
-            --name "UnityInfoMCP_v${env:VERSION}" `
-            --distpath pyinstaller-dist `
-            --workpath pyinstaller-build `
-            --specpath pyinstaller-spec `
-            --paths . `
-            --collect-all mcp `
-            --collect-all uvicorn `
-            --collect-all starlette `
-            --collect-all anyio `
-            build_entry.py
+        run: ./scripts/build-windows-exe.ps1 -Name "UnityInfoMCP_v${env:VERSION}"
 
       - name: Stage server release files
         shell: pwsh

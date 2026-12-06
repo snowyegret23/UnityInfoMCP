@@ -9,6 +9,7 @@ on:
       - 'UnityInfoMCP/**'
       - 'pyproject.toml'
       - 'version.txt'
+      - 'scripts/build-windows-exe.ps1'
 
 permissions:
   contents: read
@@ -30,16 +31,7 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           python -m build
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          @'
-          from UnityInfoMCP.__main__ import main
-
-          if __name__ == "__main__":
-              main()
-          '@ | Set-Content -Path build_entry.py -Encoding utf8
-          pyinstaller --noconfirm --clean --onefile --name UnityInfoMCP --paths . --collect-all mcp --collect-all uvicorn --collect-all starlette --collect-all anyio build_entry.py
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
-          & .\dist\UnityInfoMCP.exe --help
-          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          ./scripts/build-windows-exe.ps1 -Name UnityInfoMCP
   linux:
     runs-on: ubuntu-latest
     steps:
