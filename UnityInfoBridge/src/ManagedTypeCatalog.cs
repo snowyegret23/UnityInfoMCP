@@ -64,7 +64,7 @@ namespace UnityInfoBridge
             });
         }
 
-        internal static List<Type> QueryTypes(string query, string assembly, string baseType, string mode, out int incomplete)
+        internal static List<Type> QueryTypes(string query, string assembly, string baseType, string mode, out int incomplete, Func<Type, string, bool> additionalInheritance = null)
         {
             incomplete = 0;
             var result = new List<Type>();
@@ -90,7 +90,11 @@ namespace UnityInfoBridge
                     if (type == null || (!Matches(type.Name, query, mode) && !Matches(NameOf(type), query, mode))) continue;
                     if (!string.IsNullOrEmpty(baseType))
                     {
-                        try { if (!Inherits(type, baseType)) continue; }
+                        try
+                        {
+                            if (!Inherits(type, baseType) &&
+                                (additionalInheritance == null || !additionalInheritance(type, baseType))) continue;
+                        }
                         catch (Exception) { continue; }
                     }
                     result.Add(type);

@@ -195,7 +195,7 @@ PyPI/로컬 Python 설치용 Claude Desktop `claude_desktop_config.json` 예시:
 | 로더 / 게임 런타임 | 빌드 구성 | 어셈블리 경로 옵션 |
 |---|---|---|
 | BepInEx 5.4.23.6 / Mono | `Release_BepInEx5_Mono` | `-MonoAssemblies` |
-| BepInEx 6 BE #793 / Mono | `Release_BepInEx_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / Mono (net472) | `Release_BepInEx_Mono` | `-MonoAssemblies` |
 | BepInEx 6 BE #793 / IL2CPP | `Release_BepInEx_IL2CPP` | `-BepInExInteropAssemblies` |
 | MelonLoader 0.7.3 / 레거시 Mono | `Release_MelonLoader_Mono` | `-MonoAssemblies` |
 | MelonLoader 0.7.3 / 최신 Mono (net472) | `Release_MelonLoader_MonoModern` | `-MonoAssemblies` |

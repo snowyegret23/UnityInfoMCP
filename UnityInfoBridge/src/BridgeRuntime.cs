@@ -325,7 +325,12 @@ namespace UnityInfoBridge
 
         private static bool IsManagedMetadataMethod(string method)
         {
+#if IL2CPP
+            // Type queries consult native metadata, so they must run on the Unity thread.
+            return method == "list_runtime_assemblies";
+#else
             return method == "list_runtime_assemblies" || method == "find_types" || method == "inspect_type";
+#endif
         }
 
         private static int ResolveDispatchTimeoutMs(string method)

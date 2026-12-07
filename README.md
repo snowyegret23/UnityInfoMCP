@@ -195,7 +195,7 @@ Run the commands below from the repository root. The first command downloads and
 | Loader / game runtime | Build configuration | Assemblies argument |
 |---|---|---|
 | BepInEx 5.4.23.6 / Mono | `Release_BepInEx5_Mono` | `-MonoAssemblies` |
-| BepInEx 6 BE #793 / Mono | `Release_BepInEx_Mono` | `-MonoAssemblies` |
+| BepInEx 6 BE #793 / Mono (net472) | `Release_BepInEx_Mono` | `-MonoAssemblies` |
 | BepInEx 6 BE #793 / IL2CPP | `Release_BepInEx_IL2CPP` | `-BepInExInteropAssemblies` |
 | MelonLoader 0.7.3 / legacy Mono | `Release_MelonLoader_Mono` | `-MonoAssemblies` |
 | MelonLoader 0.7.3 / modern Mono (net472) | `Release_MelonLoader_MonoModern` | `-MonoAssemblies` |
