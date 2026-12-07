@@ -103,10 +103,19 @@ namespace UnityInfoBridge
                 }
             }
 
-            GameObject[] allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
+#if IL2CPP
+            // The generic wrapper can depend on a stripped ConvertObjects<T> implementation.
+            var allObjects = Resources.FindObjectsOfTypeAll(Il2CppType.Of<GameObject>());
+#else
+            var allObjects = Resources.FindObjectsOfTypeAll<GameObject>();
+#endif
             for (int i = 0; i < allObjects.Length; i++)
             {
+#if IL2CPP
+                GameObject go = allObjects[i]?.TryCast<GameObject>();
+#else
                 GameObject go = allObjects[i];
+#endif
                 if (go == null) continue;
                 if (!go.scene.IsValid()) continue;
                 if (!string.IsNullOrEmpty(sceneName) && !string.Equals(go.scene.name, sceneName, StringComparison.Ordinal)) continue;
@@ -118,11 +127,36 @@ namespace UnityInfoBridge
             return output;
         }
 
+        private static Component[] GetSceneComponents(GameObject go)
+        {
+#if IL2CPP
+            var raw = go.GetComponents(Il2CppType.Of<Component>());
+            var components = new Component[raw.Length];
+            for (int i = 0; i < components.Length; i++) components[i] = raw[i];
+            return components;
+#else
+            return go.GetComponents<Component>();
+#endif
+        }
+
+        private static bool IsActiveInHierarchy(GameObject go)
+        {
+#if IL2CPP
+            // Derive the state from activeSelf: some generated wrappers report true for inactive objects.
+            if (!go.activeSelf) return false;
+            for (Transform parent = go.transform.parent; parent != null; parent = parent.parent)
+                if (!parent.gameObject.activeSelf) return false;
+            return true;
+#else
+            return go.activeInHierarchy;
+#endif
+        }
+
         private static void WalkHierarchy(GameObject go, bool includeInactive, List<GameObject> output, HashSet<int> seen)
         {
             if (go == null) return;
             if (!seen.Add(go.GetInstanceID())) return;
-            if (includeInactive || go.activeInHierarchy) output.Add(go);
+            if (includeInactive || IsActiveInHierarchy(go)) output.Add(go);
 
             for (int i = 0; i < go.transform.childCount; i++)
             {
@@ -182,7 +216,7 @@ namespace UnityInfoBridge
             List<GameObject> all = CollectGameObjects(null, true);
             for (int i = 0; i < all.Count; i++)
             {
-                Component[] comps = all[i].GetComponents<Component>();
+                Component[] comps = GetSceneComponents(all[i]);
                 for (int c = 0; c < comps.Length; c++)
                 {
                     Component comp = comps[c];
@@ -201,7 +235,7 @@ namespace UnityInfoBridge
                 { "path", PathOf(go.transform) },
                 { "scene_name", go.scene.IsValid() ? go.scene.name : string.Empty },
                 { "active_self", go.activeSelf },
-                { "active_in_hierarchy", go.activeInHierarchy },
+                { "active_in_hierarchy", IsActiveInHierarchy(go) },
                 { "parent_instance_id", go.transform.parent != null ? (object)go.transform.parent.gameObject.GetInstanceID() : null }
             };
         }
@@ -231,7 +265,7 @@ namespace UnityInfoBridge
                 for (int i = 0; i < go.transform.childCount; i++)
                 {
                     Transform child = go.transform.GetChild(i);
-                    if (!includeInactive && !child.gameObject.activeInHierarchy) continue;
+                    if (!includeInactive && !IsActiveInHierarchy(child.gameObject)) continue;
                     children.Add(GameObjectTree(child.gameObject, depth - 1, includeComponents, includeFields, fieldDepth, includeInactive));
                 }
             }
@@ -243,7 +277,7 @@ namespace UnityInfoBridge
         private static List<object> ComponentsOf(GameObject go, bool includeFields, int fieldDepth, bool includeNonPublic)
         {
             List<object> items = new List<object>();
-            Component[] components = go.GetComponents<Component>();
+            Component[] components = GetSceneComponents(go);
             for (int i = 0; i < components.Length; i++)
             {
                 Component component = components[i];
@@ -705,7 +739,7 @@ namespace UnityInfoBridge
             List<object> hits = new List<object>();
             for (int i = 0; i < all.Count; i++)
             {
-                Component[] comps = all[i].GetComponents<Component>();
+                Component[] comps = GetSceneComponents(all[i]);
                 for (int c = 0; c < comps.Length; c++)
                 {
                     Component comp = comps[c];
@@ -758,7 +792,7 @@ namespace UnityInfoBridge
             List<object> items = new List<object>();
             for (int i = 0; i < all.Count; i++)
             {
-                Component[] comps = all[i].GetComponents<Component>();
+                Component[] comps = GetSceneComponents(all[i]);
                 for (int c = 0; c < comps.Length; c++)
                 {
                     Component comp = comps[c];
@@ -811,7 +845,7 @@ namespace UnityInfoBridge
             List<object> items = new List<object>();
             for (int i = 0; i < all.Count; i++)
             {
-                Component[] comps = all[i].GetComponents<Component>();
+                Component[] comps = GetSceneComponents(all[i]);
                 for (int c = 0; c < comps.Length; c++)
                 {
                     Component comp = comps[c];
@@ -939,7 +973,7 @@ namespace UnityInfoBridge
             for (int i = 0; i < parent.childCount; i++)
             {
                 Transform child = parent.GetChild(i);
-                Component[] comps = child.gameObject.GetComponents<Component>();
+                Component[] comps = GetSceneComponents(child.gameObject);
                 for (int c = 0; c < comps.Length; c++)
                 {
                     Component comp = comps[c];

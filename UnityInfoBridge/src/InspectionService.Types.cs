@@ -5,6 +5,7 @@ using Newtonsoft.Json.Linq;
 using UnityEngine;
 #if IL2CPP
 using Il2CppInterop.Runtime;
+using Il2CppInterop.Runtime.InteropTypes;
 #endif
 
 namespace UnityInfoBridge
@@ -52,8 +53,12 @@ namespace UnityInfoBridge
             if (mode != "contains" && mode != "exact" && mode != "glob")
                 throw new BridgeRpcException(-32602, "invalid_params", "Invalid type match mode.");
             int incomplete;
+            Func<Type, string, bool> additionalInheritance = null;
+#if IL2CPP
+            additionalInheritance = (type, name) => NativeInterfaceNames(type).Contains(name);
+#endif
             var types = ManagedTypeCatalog.QueryTypes(query, MetadataString(args, "assembly", false),
-                MetadataString(args, "base_type", false), mode, out incomplete);
+                MetadataString(args, "base_type", false), mode, out incomplete, additionalInheritance);
             var page = ManagedTypeCatalog.Page(types, MetadataOffset(args), MetadataLimit(args), t => ManagedTypeCatalog.Describe(t));
             page["partially_read_or_unreadable_assembly_count"] = incomplete;
             return WithMetadataScope(page);
@@ -84,9 +89,45 @@ namespace UnityInfoBridge
             if (kind != "all" && kind != "field" && kind != "property" && kind != "method" &&
                 kind != "event" && kind != "constructor")
                 throw new BridgeRpcException(-32602, "invalid_params", "Invalid member kind.");
-            return WithMetadataScope(ManagedTypeCatalog.Inspect(type, ArgBool(args, "include_non_public", false),
-                ArgBool(args, "include_inherited", false), kind, MetadataOffset(args), MetadataLimit(args)));
+            var metadata = ManagedTypeCatalog.Inspect(type, ArgBool(args, "include_non_public", false),
+                ArgBool(args, "include_inherited", false), kind, MetadataOffset(args), MetadataLimit(args));
+#if IL2CPP
+            var interfaces = (List<string>)metadata["interfaces"];
+            foreach (string native in NativeInterfaceNames(type))
+                if (!interfaces.Contains(native)) interfaces.Add(native);
+            interfaces.Sort(StringComparer.Ordinal);
+#endif
+            return WithMetadataScope(metadata);
         }
+
+#if IL2CPP
+        private static HashSet<string> NativeInterfaceNames(Type type)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            if (!typeof(Il2CppObjectBase).IsAssignableFrom(type) || type.IsNested || type.IsGenericType) return names;
+
+            // Resolve only the generated wrapper's native class; do not access wrapper static fields or instantiate it.
+            IntPtr klass = IL2CPP.GetIl2CppClass(type.Assembly.GetName().Name + ".dll", type.Namespace ?? "", type.Name);
+            var visited = new HashSet<IntPtr>();
+            for (IntPtr ancestor = klass; ancestor != IntPtr.Zero; ancestor = IL2CPP.il2cpp_class_get_parent(ancestor))
+                AddNativeInterfaces(ancestor, visited, names);
+            return names;
+        }
+
+        private static void AddNativeInterfaces(IntPtr klass, HashSet<IntPtr> visited, HashSet<string> names)
+        {
+            if (!visited.Add(klass)) return;
+            IntPtr iterator = IntPtr.Zero;
+            IntPtr iface;
+            while ((iface = IL2CPP.il2cpp_class_get_interfaces(klass, ref iterator)) != IntPtr.Zero)
+            {
+                string name = PtrToAnsi(IL2CPP.il2cpp_class_get_name(iface));
+                string ns = PtrToAnsi(IL2CPP.il2cpp_class_get_namespace(iface));
+                if (name.Length != 0) names.Add(ns.Length == 0 ? name : ns + "." + name);
+                AddNativeInterfaces(iface, visited, names);
+            }
+        }
+#endif
 
         private sealed class SceneInstance
         {
@@ -119,7 +160,7 @@ namespace UnityInfoBridge
                 if (canBeGameObject && (includeDerived ? requested.IsAssignableFrom(actual) : requested == actual))
                     hits.Add(new SceneInstance { Id = go.GetInstanceID(), Type = actual, Owner = go });
                 if (!canBeComponent) continue;
-                foreach (Component c in go.GetComponents<Component>())
+                foreach (Component c in GetSceneComponents(go))
                 {
                     if (c == null) continue;
                     actual = c.GetType();

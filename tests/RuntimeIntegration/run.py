@@ -64,6 +64,7 @@ def verify(port, backend):
 
     prop = call(port, "inspect_type", type_name=derived, assembly=ASSEMBLY,
                 include_inherited=True, member_kind="property", limit=200)
+    check(types["IRuntimeProbe"] in prop["interfaces"], prop)
     check(any(row["name"] == "Trap" and row["declaring_type"] == base for row in prop["items"]), prop)
 
     def instances(type_name, **kwargs):

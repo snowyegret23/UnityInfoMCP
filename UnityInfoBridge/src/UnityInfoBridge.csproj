@@ -22,7 +22,7 @@
   </PropertyGroup>
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release_BepInEx_Mono'">
-    <TargetFramework>net35</TargetFramework>
+    <TargetFramework>net472</TargetFramework>
     <DefineConstants>TRACE;BEPINEX;MONO</DefineConstants>
     <AssemblyName>UnityInfoBridge.BepInEx.Mono</AssemblyName>
     <LoaderReferences Condition="'$(LoaderReferences)' == ''">$(ReferenceRoot)/bepinex/mono</LoaderReferences>

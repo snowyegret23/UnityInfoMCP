@@ -133,7 +133,7 @@ namespace UnityInfoBridge
             GameObject[] rootObjects = scene.GetRootGameObjects();
             for (int i = 0; i < rootObjects.Length; i++)
             {
-                if (!includeInactive && !rootObjects[i].activeInHierarchy) continue;
+                if (!includeInactive && !IsActiveInHierarchy(rootObjects[i])) continue;
                 roots.Add(GameObjectTree(rootObjects[i], depth, includeComponents, false, 0, includeInactive));
             }
 
@@ -218,7 +218,7 @@ namespace UnityInfoBridge
             for (int i = 0; i < parent.transform.childCount; i++)
             {
                 Transform child = parent.transform.GetChild(i);
-                if (!includeInactive && !child.gameObject.activeInHierarchy) continue;
+                if (!includeInactive && !IsActiveInHierarchy(child.gameObject)) continue;
                 items.Add(GameObjectTree(child.gameObject, recursive ? depth : 0, includeComponents, false, 0, includeInactive));
             }
 
@@ -342,7 +342,7 @@ namespace UnityInfoBridge
             if (go == null) throw new BridgeRpcException(-32011, "object_not_found", new Dictionary<string, object> { { "instance_id", id } });
 
             bool beforeSelf = go.activeSelf;
-            bool beforeHierarchy = go.activeInHierarchy;
+            bool beforeHierarchy = IsActiveInHierarchy(go);
             go.SetActive(active);
 
             return new Dictionary<string, object>
@@ -351,7 +351,7 @@ namespace UnityInfoBridge
                 { "active_before_self", beforeSelf },
                 { "active_before_hierarchy", beforeHierarchy },
                 { "active_after_self", go.activeSelf },
-                { "active_after_hierarchy", go.activeInHierarchy }
+                { "active_after_hierarchy", IsActiveInHierarchy(go) }
             };
         }
 
@@ -755,13 +755,23 @@ namespace UnityInfoBridge
                 }
             }
 
-            Application.CaptureScreenshot(outputPath, superSize);
+            // Older Mono players expose this API; modern Unity marks it obsolete with a compile-time error.
+            MethodInfo legacy = typeof(Application).GetMethod("CaptureScreenshot", BindingFlags.Public | BindingFlags.Static,
+                null, new[] { typeof(string), typeof(int) }, null);
+            if (legacy == null) throw new BridgeRpcException(-32050, "screenshot_not_supported", null);
+            legacy.Invoke(null, new object[] { outputPath, superSize });
+        }
+
+        private static Type ResolveScreenCaptureType()
+        {
+            return Type.GetType("UnityEngine.ScreenCapture, UnityEngine.ScreenCaptureModule")
+                ?? Type.GetType("UnityEngine.ScreenCapture, UnityEngine.CoreModule")
+                ?? Type.GetType("UnityEngine.ScreenCapture, UnityEngine");
         }
 
         private static MethodInfo ResolveCaptureScreenshotAsTextureMethod()
         {
-            Type screenCaptureType = Type.GetType("UnityEngine.ScreenCapture, UnityEngine.CoreModule");
-            if (screenCaptureType == null) screenCaptureType = Type.GetType("UnityEngine.ScreenCapture, UnityEngine");
+            Type screenCaptureType = ResolveScreenCaptureType();
             if (screenCaptureType == null) return null;
 
             MethodInfo withSuperSize = screenCaptureType.GetMethod("CaptureScreenshotAsTexture", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(int) }, null);
@@ -773,8 +783,7 @@ namespace UnityInfoBridge
 
         private static MethodInfo ResolveCaptureScreenshotToFileMethod()
         {
-            Type screenCaptureType = Type.GetType("UnityEngine.ScreenCapture, UnityEngine.CoreModule");
-            if (screenCaptureType == null) screenCaptureType = Type.GetType("UnityEngine.ScreenCapture, UnityEngine");
+            Type screenCaptureType = ResolveScreenCaptureType();
             if (screenCaptureType == null) return null;
 
             MethodInfo withSuperSize = screenCaptureType.GetMethod("CaptureScreenshot", BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(string), typeof(int) }, null);

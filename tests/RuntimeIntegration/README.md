@@ -23,6 +23,8 @@ Remove-Item Env:UNITY_INFO_FIXTURE_EXE
 
 Install the matching BepInEx or MelonLoader build in each scratch player directory. For IL2CPP, run the fixture once without the bridge to generate interop assemblies, then close it. Build and install the matching bridge from this checkout using `UnityInfoBridge/build.ps1`. Use the Mono player's managed assemblies or the corresponding loader's generated IL2CPP assemblies as compile references. Keep only one bridge loader variant per fixture.
 
+For BepInEx, if the Unity base-libraries download returns 404 for the editor version, put the matching library ZIP in the IL2CPP fixture's BepInEx/unity-libs folder before its first successful launch. With BE #793 and its default configuration, name the ZIP <major>.<minor>.<build>.zip and place the files at the ZIP root. You can build it locally from UnityEngine*.dll in the same-version Mono fixture's Fixture_Data/Managed folder. Do not distribute these Unity DLLs with the bridge.
+
 ## Run
 
 ```powershell
