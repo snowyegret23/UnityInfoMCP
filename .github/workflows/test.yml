@@ -17,5 +17,14 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: |
+            8.0.x
+            11.0.x
+      - name: Verify the selected SDK and .NET 8 runtime
+        shell: pwsh
+        run: |
+          if ((dotnet --version) -notmatch '^11[.]') { throw 'Expected .NET SDK 11' }
+          if (-not (dotnet --list-runtimes | Select-String '^Microsoft.NETCore.App 8[.]')) {
+            throw '.NET 8 runtime is required by the test harness'
+          }
       - run: dotnet run --project tests/BridgeDispatcher -c Release
